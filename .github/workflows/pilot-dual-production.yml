@@ -1,0 +1,28 @@
+name: Piloto CI pacientes producao
+
+on:
+  push:
+    branches:
+      - experiment/native-federation-user
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  dual-build:
+    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/ci-angular.yml@6ecfb1fe0c35a87784065c9b803603d8a3a5299b
+    with:
+      # Apenas seleciona a configuração production no workflow de CI; não publica.
+      branch-name: main
+      project: vyracare-app-user-mfe
+      dual-federation: true
+      codeartifact-domain: vyracare-design-system
+      codeartifact-repo: vyracare-design-system
+      codeartifact-domain-owner: '510253726006'
+      aws-region: us-east-1
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
