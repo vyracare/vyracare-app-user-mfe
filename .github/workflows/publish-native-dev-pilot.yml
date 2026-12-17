@@ -1,0 +1,83 @@
+name: Publish validated Native Federation Dev pilot
+
+on:
+  push:
+    branches: [experiment/native-federation-user]
+    paths: ['.github/workflows/publish-native-dev-pilot.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: native-dev-pilot-user
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Verify and select the pinned build package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the pinned artifact verifier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: vyracare/vyracare-app-shell
+          ref: 6cc7615411d5126571c083f7d2093aa17f52d2a3
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: 24.15.0
+      - name: Download and verify the exact GitHub Actions archive
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+          SOURCE_COMMIT: 99112c90a2d231d5a9b8a262c7df4485b0dca050
+        run: |
+          set -euo pipefail
+          repo=vyracare/vyracare-app-shell
+          artifact_id=17150059340
+          artifact_run=50129855648
+          sha=0b627a811b7d683ff5a5613f13f48154303076ec906cb323874a201851c9669f
+          gh api "repos/$repo/actions/artifacts/$artifact_id" > "$RUNNER_TEMP/native-artifact.json"
+          jq -e --arg run "$artifact_run" --arg digest "sha256:$sha" '
+            (.workflow_run.id | tostring) == $run and .digest == $digest and .expired == false
+          ' "$RUNNER_TEMP/native-artifact.json"
+          gh api "repos/$repo/actions/artifacts/$artifact_id/zip" > "$RUNNER_TEMP/native-artifact.zip"
+          node experiments/native-federation/prepare-single-remote-release.cjs user "$SOURCE_COMMIT" \
+            "$RUNNER_TEMP/native-artifact.zip" "$sha" "$RUNNER_TEMP/selected-native" "$artifact_id"
+      - name: Store the validated remote for the isolated deployment jobs
+        uses: actions/upload-artifact@v7
+        with:
+          name: angular-dist
+          path: ${{ runner.temp }}/selected-native/bundle
+          if-no-files-found: error
+          retention-days: 14
+
+  upload:
+    needs: package
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-upload.yml@3cd27dc4870683dfd67a0e8906f5dadd7ae43b61
+    with:
+      bucket: vyracare-nf-dev-pilot-cc2e6c6c2493
+      role-arn: arn:aws:iam::510253726006:role/vyracare-nf-release-up-cc2e6c6c2493
+      distribution-id: E3UDY1MFA33KSS
+      artifact-commit: 99112c90a2d231d5a9b8a262c7df4485b0dca050
+
+  promote:
+    needs: upload
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-promote.yml@3cd27dc4870683dfd67a0e8906f5dadd7ae43b61
+    with:
+      bucket: vyracare-nf-dev-pilot-cc2e6c6c2493
+      role-arn: arn:aws:iam::510253726006:role/vyracare-nf-release-promote-cc2e6c6c2493
+      distribution-id: E3UDY1MFA33KSS
+      artifact-commit: 99112c90a2d231d5a9b8a262c7df4485b0dca050
+      artifact-run-id: ${{ github.run_id }}
+      expected: create
+
