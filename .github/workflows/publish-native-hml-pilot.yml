@@ -1,0 +1,74 @@
+name: Publish verified Native HML pilot
+
+on:
+  push:
+    branches: [experiment/native-federation-hml]
+    paths: ['.github/workflows/publish-native-hml-pilot.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: native-hml-pilot-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Verify HML build run and archive hash
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN || github.token }}
+          SOURCE_RUN: '50186273822'
+          SOURCE_HEAD: 'aefbc3390bb6a38d632f06a67055a1dec0e8b717'
+          ARTIFACT_ID: '17177826372'
+          ARTIFACT_NAME: 'native-hml-user-99112c90a2d231d5a9b8a262c7df4485b0dca050'
+          ARTIFACT_DIGEST: 'sha256:1322873d6dc15a595be0188e88a5ed65a0a46fb93432ce8db9fc088903dab3f6'
+        run: |
+          set -euo pipefail
+          repo=vyracare/vyracare-app-shell
+          gh run view "$SOURCE_RUN" --repo "$repo" --json conclusion,headSha,headBranch |
+            jq -e --arg sha "$SOURCE_HEAD" '.conclusion == "success" and .headSha == $sha and .headBranch == "experiment/native-hml-bundle-build"' >/dev/null
+          gh api "repos/$repo/actions/runs/$SOURCE_RUN/artifacts" |
+            jq -e --argjson id "$ARTIFACT_ID" --arg name "$ARTIFACT_NAME" --arg digest "$ARTIFACT_DIGEST" --arg sha "$SOURCE_HEAD" '.artifacts[] | select(.id == $id and .name == $name and .digest == $digest and .expired == false and .workflow_run.head_sha == $sha)' >/dev/null
+          zip_file="$RUNNER_TEMP/native-hml-verified.zip"
+          gh api "repos/$repo/actions/artifacts/$ARTIFACT_ID/zip" > "$zip_file"
+          echo "${ARTIFACT_DIGEST#sha256:}  $zip_file" | sha256sum --check
+          unzip -q "$zip_file" -d "$RUNNER_TEMP/hml-verified"
+          test -s "$RUNNER_TEMP/hml-verified/bundle/remoteEntry.js"
+          test -s "$RUNNER_TEMP/hml-verified/bundle/native/remoteEntry.json"
+      - name: Pass the verified archive contents to the publish jobs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: angular-dist
+          path: ${{ runner.temp }}/hml-verified/bundle
+          if-no-files-found: error
+          retention-days: 7
+  upload:
+    needs: verify
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-hml-release-upload.yml@fbe4283164037face0225c727d151850872bc1b0
+    with:
+      bucket: vyracare-nf-hml-pilot-9aadec9cd05f
+      role-arn: arn:aws:iam::510253726006:role/vyracare-nf-hml-release-up-9aadec9cd05f
+      distribution-id: E3VAQJLYGHJPG4
+      artifact-commit: 99112c90a2d231d5a9b8a262c7df4485b0dca050
+  promote:
+    needs: upload
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-hml-release-promote.yml@fbe4283164037face0225c727d151850872bc1b0
+    with:
+      bucket: vyracare-nf-hml-pilot-9aadec9cd05f
+      role-arn: arn:aws:iam::510253726006:role/vyracare-nf-hml-release-promote-9aadec9cd05f
+      distribution-id: E3VAQJLYGHJPG4
+      artifact-run-id: ${{ format('{0}', github.run_id) }}
+      artifact-commit: 99112c90a2d231d5a9b8a262c7df4485b0dca050
+      expected: create
