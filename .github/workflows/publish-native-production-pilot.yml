@@ -1,0 +1,74 @@
+name: Publish verified Native production pilot
+
+on:
+  push:
+    branches: [experiment/native-production-immutable-delivery]
+    paths: ['.github/workflows/publish-native-production-pilot.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: native-production-pilot-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Verify production build run and archive hash
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN || github.token }}
+          SOURCE_RUN: '50282395005'
+          SOURCE_HEAD: 'e33ef9b4777c019d571715bef36cee2b9f73f323'
+          ARTIFACT_ID: '17220071556'
+          ARTIFACT_NAME: 'native-production-user-99112c90a2d231d5a9b8a262c7df4485b0dca050'
+          ARTIFACT_DIGEST: 'sha256:242f68c06af7bff1b1f69eb69297b76ac3b44f0928c7e08d14295c8c8daab833'
+        run: |
+          set -euo pipefail
+          repo=vyracare/vyracare-app-shell
+          gh run view "$SOURCE_RUN" --repo "$repo" --json conclusion,headSha,headBranch |
+            jq -e --arg sha "$SOURCE_HEAD" '.conclusion == "success" and .headSha == $sha and .headBranch == "experiment/native-production-bundle-build"' >/dev/null
+          gh api "repos/$repo/actions/runs/$SOURCE_RUN/artifacts" |
+            jq -e --argjson id "$ARTIFACT_ID" --arg name "$ARTIFACT_NAME" --arg digest "$ARTIFACT_DIGEST" --arg sha "$SOURCE_HEAD" '.artifacts[] | select(.id == $id and .name == $name and .digest == $digest and .expired == false and .workflow_run.head_sha == $sha)' >/dev/null
+          zip_file="$RUNNER_TEMP/native-production-verified.zip"
+          gh api "repos/$repo/actions/artifacts/$ARTIFACT_ID/zip" > "$zip_file"
+          echo "${ARTIFACT_DIGEST#sha256:}  $zip_file" | sha256sum --check
+          unzip -q "$zip_file" -d "$RUNNER_TEMP/production-verified"
+          test -s "$RUNNER_TEMP/production-verified/bundle/remoteEntry.js"
+          test -s "$RUNNER_TEMP/production-verified/bundle/native/remoteEntry.json"
+      - name: Pass the verified archive contents to the publish jobs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: angular-dist
+          path: ${{ runner.temp }}/production-verified/bundle
+          if-no-files-found: error
+          retention-days: 7
+  upload:
+    needs: verify
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-production-release-upload.yml@de09abf17df93640b25b6f00470c1069a044cd40
+    with:
+      bucket: vyracare-nf-production-pilot-ecc3e443d5c9
+      role-arn: arn:aws:iam::510253726006:role/vyracare-nf-production-release-up-ecc3e443d5c9
+      distribution-id: E3LSKUVST13RY4
+      artifact-commit: 99112c90a2d231d5a9b8a262c7df4485b0dca050
+  promote:
+    needs: upload
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-production-release-promote.yml@de09abf17df93640b25b6f00470c1069a044cd40
+    with:
+      bucket: vyracare-nf-production-pilot-ecc3e443d5c9
+      role-arn: arn:aws:iam::510253726006:role/vyracare-nf-production-release-promote-ecc3e443d5c9
+      distribution-id: E3LSKUVST13RY4
+      artifact-run-id: ${{ format('{0}', github.run_id) }}
+      artifact-commit: 99112c90a2d231d5a9b8a262c7df4485b0dca050
+      expected: create
