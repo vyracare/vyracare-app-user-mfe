@@ -59,7 +59,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-upload.yml@660764790eb05b0468d82ee66e888cd80bfba714
+    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-upload.yml@5e19c0bd18aa11962b035a6d1c3fedd9dd89d8b0
     with:
       bucket: vyracare-nf-dev-pilot-cc2e6c6c2493
       role-arn: arn:aws:iam::510253726006:role/vyracare-nf-release-up-cc2e6c6c2493
@@ -72,7 +72,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-promote.yml@660764790eb05b0468d82ee66e888cd80bfba714
+    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-promote.yml@5e19c0bd18aa11962b035a6d1c3fedd9dd89d8b0
     with:
       bucket: vyracare-nf-dev-pilot-cc2e6c6c2493
       role-arn: arn:aws:iam::510253726006:role/vyracare-nf-release-promote-cc2e6c6c2493
