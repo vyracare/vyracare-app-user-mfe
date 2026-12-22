@@ -37,7 +37,7 @@ jobs:
         run: aws codeartifact login --tool npm --domain vyracare-design-system --domain-owner 510253726006 --repository vyracare-design-system --region us-east-1
       - run: npm ci --legacy-peer-deps
       - name: Build the legacy Webpack remote
-        run: npx ng run vyracare-app-user-mfe:build-webpack:dev
+        run: npx ng run vyracare-app-user-mfe:build-webpack:hml
       - name: Build the Native Federation remote
         run: npx ng run vyracare-app-user:build:hml
       - name: Validate, package, and record artifact provenance
