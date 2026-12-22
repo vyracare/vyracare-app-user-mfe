@@ -1,0 +1,28 @@
+name: Validate Native Production Block
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/publish-native-production.yml
+      - .github/workflows-tests/native-production-block.test.cjs
+      - .github/workflows/validate-native-production-block.yml
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/publish-native-production.yml
+      - .github/workflows-tests/native-production-block.test.cjs
+      - .github/workflows/validate-native-production-block.yml
+
+permissions:
+  contents: read
+
+jobs:
+  native-production-block:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify production is blocked until HML evidence exists
+        run: node --test .github/workflows-tests/native-production-block.test.cjs
