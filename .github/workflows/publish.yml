@@ -3,7 +3,8 @@ name: PUBLISH
 on:
   push:
     branches:
-      - main
+      - develop
+      - 'release/**'
     paths-ignore:
       - '.github/workflows/publish.yml'
       - '.github/workflows/publish-native-*.yml'
