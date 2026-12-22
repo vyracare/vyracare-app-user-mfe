@@ -19,6 +19,33 @@ describe('PatientIntakeFormComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should show the requested contraindication questions in their five treatment groups', () => {
+    const component = TestBed.createComponent(PatientIntakeFormComponent).componentInstance;
+
+    expect(component.contraindicationSections.map(section => section.title)).toEqual([
+      '1. Alergias e sensibilidades',
+      '2. Emoliente com trietanolamina',
+      '3. Alta frequência',
+      '4. Máscara de LED',
+      '5. Histórico dermatológico'
+    ]);
+    expect(component.contraindicationSections.flatMap(section => section.questions.map(question => question.label))).toEqual([
+      '1. Possui alergia a cosméticos, camomila ou extratos vegetais?',
+      '2. Sua pele apresenta sensibilidade, irritação ou vermelhidão com facilidade?',
+      '3. Possui pele sensibilizada, feridas ou irritações no rosto?',
+      '4. Utiliza ácidos ou realiza tratamentos dermatológicos?',
+      '5. Possui marca-passo ou dispositivo eletrônico implantado?',
+      '6. Possui epilepsia, convulsões ou problemas cardíacos?',
+      '7. Possui implantes metálicos na região tratada?',
+      '8. Possui fotossensibilidade ou epilepsia desencadeada por luz?',
+      '9. Utiliza medicamentos que aumentam a sensibilidade à luz?',
+      '10. Possui alguma condição ocular que exige cuidados com exposição à luz?',
+      '11. Possui rosácea, dermatite, psoríase ou herpes ativa?',
+      '12. Realizou peeling, laser ou outro procedimento facial recentemente?',
+      '13. Está grávida ou existe possibilidade de gravidez?'
+    ]);
+  });
+
   it('should keep address fields disabled until a postal code is resolved', () => {
     const component = TestBed.createComponent(PatientIntakeFormComponent).componentInstance;
 

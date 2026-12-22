@@ -73,6 +73,21 @@
 
 .full { grid-column: 1 / -1; }
 
+.contraindication-group {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid rgba(90, 59, 231, 0.16);
+  border-radius: 1rem;
+  background: rgba(90, 59, 231, 0.025);
+}
+
+.contraindication-questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 1.25rem;
+}
+
 .toggle-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

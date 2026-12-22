@@ -98,20 +98,48 @@ export class PatientIntakeFormComponent implements OnChanges {
     { label: 'Sim', value: 'sim' },
     { label: 'Não', value: 'nao' }
   ];
-  readonly contraindicationQuestions: ReadonlyArray<{ control: ContraindicationAnswerKey; label: string }> = [
-    { control: 'cosmeticsOrBotanicalAllergy', label: '1. Possui alergia a cosméticos ou produtos de origem vegetal?' },
-    { control: 'skinSensitivity', label: '2. Sua pele é sensível a algum produto ou estímulo?' },
-    { control: 'sensitizedFacialSkinOrWounds', label: '3. A pele do rosto está sensibilizada ou apresenta feridas?' },
-    { control: 'usesAcidsOrDermatologicTreatment', label: '4. Usa ácidos ou está fazendo tratamento dermatológico?' },
-    { control: 'pacemakerOrImplantedDevice', label: '5. Tem marca-passo ou outro dispositivo implantado?' },
-    { control: 'epilepsySeizuresOrCardiacIssue', label: '6. Tem epilepsia, convulsões ou algum problema cardíaco?' },
-    { control: 'metalImplantsInTreatmentArea', label: '7. Possui implantes metálicos na região que será tratada?' },
-    { control: 'photosensitivityOrLightTriggeredEpilepsy', label: '8. Tem fotossensibilidade ou epilepsia desencadeada por luz?' },
-    { control: 'usesPhotosensitizingMedication', label: '9. Usa algum medicamento que causa fotossensibilidade?' },
-    { control: 'ocularConditionRequiringLightPrecautions', label: '10. Possui condição ocular que exige cuidados com luz?' },
-    { control: 'activeDermatologicCondition', label: '11. Tem rosácea, dermatite, psoríase ou herpes ativa?' },
-    { control: 'recentFacialProcedure', label: '12. Fez algum procedimento facial recentemente?' },
-    { control: 'pregnantOrPossiblePregnancy', label: '13. Está grávida ou pode estar grávida?' }
+  readonly contraindicationSections: ReadonlyArray<{
+    title: string;
+    questions: ReadonlyArray<{ control: ContraindicationAnswerKey; label: string }>;
+  }> = [
+    {
+      title: '1. Alergias e sensibilidades',
+      questions: [
+        { control: 'cosmeticsOrBotanicalAllergy', label: '1. Possui alergia a cosméticos, camomila ou extratos vegetais?' },
+        { control: 'skinSensitivity', label: '2. Sua pele apresenta sensibilidade, irritação ou vermelhidão com facilidade?' }
+      ]
+    },
+    {
+      title: '2. Emoliente com trietanolamina',
+      questions: [
+        { control: 'sensitizedFacialSkinOrWounds', label: '3. Possui pele sensibilizada, feridas ou irritações no rosto?' },
+        { control: 'usesAcidsOrDermatologicTreatment', label: '4. Utiliza ácidos ou realiza tratamentos dermatológicos?' }
+      ]
+    },
+    {
+      title: '3. Alta frequência',
+      questions: [
+        { control: 'pacemakerOrImplantedDevice', label: '5. Possui marca-passo ou dispositivo eletrônico implantado?' },
+        { control: 'epilepsySeizuresOrCardiacIssue', label: '6. Possui epilepsia, convulsões ou problemas cardíacos?' },
+        { control: 'metalImplantsInTreatmentArea', label: '7. Possui implantes metálicos na região tratada?' }
+      ]
+    },
+    {
+      title: '4. Máscara de LED',
+      questions: [
+        { control: 'photosensitivityOrLightTriggeredEpilepsy', label: '8. Possui fotossensibilidade ou epilepsia desencadeada por luz?' },
+        { control: 'usesPhotosensitizingMedication', label: '9. Utiliza medicamentos que aumentam a sensibilidade à luz?' },
+        { control: 'ocularConditionRequiringLightPrecautions', label: '10. Possui alguma condição ocular que exige cuidados com exposição à luz?' }
+      ]
+    },
+    {
+      title: '5. Histórico dermatológico',
+      questions: [
+        { control: 'activeDermatologicCondition', label: '11. Possui rosácea, dermatite, psoríase ou herpes ativa?' },
+        { control: 'recentFacialProcedure', label: '12. Realizou peeling, laser ou outro procedimento facial recentemente?' },
+        { control: 'pregnantOrPossiblePregnancy', label: '13. Está grávida ou existe possibilidade de gravidez?' }
+      ]
+    }
   ];
 
   readonly form: FormGroup<{
