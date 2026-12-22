@@ -39,7 +39,7 @@ jobs:
       - name: Build the legacy Webpack remote
         run: npx ng run vyracare-app-user-mfe:build-webpack:production
       - name: Build the Native Federation remote
-        run: npx ng run vyracare-app-user:build:production
+        run: npx ng run vyracare-app-user-mfe:build:production
       - name: Validate, package, and record artifact provenance
         run: |
           set -euo pipefail
