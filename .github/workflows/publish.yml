@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - '.github/workflows/publish.yml'
+      - '.github/workflows/publish-native-*.yml'
 
 permissions:
   contents: read
