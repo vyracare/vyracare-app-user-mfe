@@ -1,0 +1,134 @@
+name: Publish Native User to HML
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-hml-user
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: nf-oidc-pilot
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: 26.15.1
+          cache: npm
+      - uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+        with:
+          role-to-assume: arn:aws:iam::510253726006:role/vyracare-nf-dev-user-codeartifact-read
+          role-session-name: nf-user-codeartifact
+          role-duration-seconds: 900
+          aws-region: us-east-1
+      - name: Authenticate to the Design System package repository
+        run: aws codeartifact login --tool npm --domain vyracare-design-system --domain-owner 510253726006 --repository vyracare-design-system --region us-east-1
+      - run: npm ci --legacy-peer-deps
+      - name: Build the legacy Webpack remote
+        run: npx ng run vyracare-app-user-mfe:build-webpack:hml
+      - name: Build the Native Federation remote
+        run: npx ng run vyracare-app-user:build:hml
+      - name: Validate, package, and record artifact provenance
+        run: |
+          set -euo pipefail
+          legacy_root="dist/vyracare-app-user-mfe"
+          native_root="dist/native-user"
+          package_dir="$RUNNER_TEMP/native-release-package"
+
+          mapfile -t legacy_entries < <(find "$legacy_root" -maxdepth 5 -type f -name remoteEntry.js -print)
+          if (( ${#legacy_entries[@]} != 1 )); then
+            echo "Expected one legacy remoteEntry.js; found ${#legacy_entries[@]}." >&2
+            find "$legacy_root" -maxdepth 5 -type f -print >&2
+            exit 1
+          fi
+          legacy_dir="$(dirname "${legacy_entries[0]}")"
+          test -s "$legacy_dir/index.html"
+
+          mapfile -t native_entries < <(find "$native_root" -maxdepth 5 -type f -name remoteEntry.json -print)
+          if (( ${#native_entries[@]} != 1 )); then
+            echo "Expected one Native remoteEntry.json; found ${#native_entries[@]}." >&2
+            find "$native_root" -maxdepth 5 -type f -print >&2
+            exit 1
+          fi
+          native_dir="$(dirname "${native_entries[0]}")"
+          test -s "$native_dir/index.html"
+          test -s "$native_dir/importmap.json"
+
+          rm -rf "$package_dir"
+          mkdir -p "$package_dir/native"
+          cp -a "$legacy_dir/." "$package_dir/"
+          cp -a "$native_dir/." "$package_dir/native/"
+          node - "$package_dir" "$GITHUB_SHA" <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const crypto = require('node:crypto');
+          const [root, commit] = process.argv.slice(2);
+          if (!/^[a-f0-9]{40}$/.test(commit || '')) throw new Error('Invalid source commit');
+          const sha256 = {};
+          function walk(directory, relative = '') {
+            for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+              const name = path.posix.join(relative, entry.name);
+              const full = path.join(root, ...name.split('/'));
+              if (entry.isSymbolicLink()) throw new Error(`Symlink rejected: ${name}`);
+              if (entry.isDirectory()) walk(full, name);
+              else if (entry.isFile()) {
+                sha256[name] = crypto.createHash('sha256').update(fs.readFileSync(full)).digest('hex');
+              } else throw new Error(`Unsupported package entry: ${name}`);
+            }
+          }
+          walk(root);
+          fs.writeFileSync(
+            path.join(root, 'artifact-provenance.json'),
+            `${JSON.stringify({ commit, environment: 'hml', sha256 }, null, 2)}\n`,
+            { flag: 'wx' }
+          );
+          console.log(`Packaged ${Object.keys(sha256).length} files for ${commit}`);
+          NODE
+
+          echo "NATIVE_RELEASE_PACKAGE=$package_dir" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: angular-dist
+          path: ${{ runner.temp }}/native-release-package
+          if-no-files-found: error
+          retention-days: 7
+
+  upload:
+    needs: build
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-hml-release-upload.yml@fbe4283164037face0225c727d151850872bc1b0
+    with:
+      bucket: vyracare-nf-hml-pilot-9aadec9cd05f
+      role-arn: arn:aws:iam::510253726006:role/vyracare-nf-hml-release-up-9aadec9cd05f
+      distribution-id: E3VAQJLYGHJPG4
+      artifact-commit: ${{ github.sha }}
+
+  promote:
+    needs: upload
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-hml-release-promote-current.yml@acf432956c3e9803ea0e8d2d8ebe412a674a5483
+    with:
+      bucket: vyracare-nf-hml-pilot-9aadec9cd05f
+      role-arn: arn:aws:iam::510253726006:role/vyracare-nf-hml-release-promote-9aadec9cd05f
+      distribution-id: E3VAQJLYGHJPG4
+      artifact-commit: ${{ github.sha }}
+      artifact-run-id: ${{ github.run_id }}
+      expected: current
