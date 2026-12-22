@@ -37,9 +37,9 @@ jobs:
         run: aws codeartifact login --tool npm --domain vyracare-design-system --domain-owner 510253726006 --repository vyracare-design-system --region us-east-1
       - run: npm ci --legacy-peer-deps
       - name: Build the legacy Webpack remote
-        run: npx ng run vyracare-app-user-mfe:build-webpack:hml
+        run: npx ng run vyracare-app-user-mfe:build-webpack:dev
       - name: Build the Native Federation remote
-        run: npx ng run vyracare-app-user-mfe:build:hml
+        run: npx ng run vyracare-app-user:build:hml
       - name: Validate, package, and record artifact provenance
         run: |
           set -euo pipefail
@@ -113,9 +113,9 @@ jobs:
       id-token: write
     uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-hml-release-upload.yml@fbe4283164037face0225c727d151850872bc1b0
     with:
-      bucket: vyracare-nf-dev-pilot-9c54b2e817ae
-      role-arn: arn:aws:iam::510253726006:role/vyracare-nf-release-up-9c54b2e817ae
-      distribution-id: E1FSZRRHNC7A7E
+      bucket: vyracare-nf-hml-pilot-9aadec9cd05f
+      role-arn: arn:aws:iam::510253726006:role/vyracare-nf-hml-release-up-9aadec9cd05f
+      distribution-id: E3VAQJLYGHJPG4
       artifact-commit: ${{ github.sha }}
 
   promote:
@@ -126,9 +126,9 @@ jobs:
       id-token: write
     uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-hml-release-promote-current.yml@acf432956c3e9803ea0e8d2d8ebe412a674a5483
     with:
-      bucket: vyracare-nf-dev-pilot-9c54b2e817ae
-      role-arn: arn:aws:iam::510253726006:role/vyracare-nf-release-promote-9c54b2e817ae
-      distribution-id: E1FSZRRHNC7A7E
+      bucket: vyracare-nf-hml-pilot-9aadec9cd05f
+      role-arn: arn:aws:iam::510253726006:role/vyracare-nf-hml-release-promote-9aadec9cd05f
+      distribution-id: E3VAQJLYGHJPG4
       artifact-commit: ${{ github.sha }}
       artifact-run-id: ${{ github.run_id }}
       expected: current
