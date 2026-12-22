@@ -19,6 +19,33 @@ describe('PatientIntakeFormComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should show the requested contraindication questions in their five treatment groups', () => {
+    const component = TestBed.createComponent(PatientIntakeFormComponent).componentInstance;
+
+    expect(component.contraindicationSections.map(section => section.title)).toEqual([
+      '1. Alergias e sensibilidades',
+      '2. Emoliente com trietanolamina',
+      '3. Alta frequência',
+      '4. Máscara de LED',
+      '5. Histórico dermatológico'
+    ]);
+    expect(component.contraindicationSections.flatMap(section => section.questions.map(question => question.label))).toEqual([
+      '1. Possui alergia a cosméticos, camomila ou extratos vegetais?',
+      '2. Sua pele apresenta sensibilidade, irritação ou vermelhidão com facilidade?',
+      '3. Possui pele sensibilizada, feridas ou irritações no rosto?',
+      '4. Utiliza ácidos ou realiza tratamentos dermatológicos?',
+      '5. Possui marca-passo ou dispositivo eletrônico implantado?',
+      '6. Possui epilepsia, convulsões ou problemas cardíacos?',
+      '7. Possui implantes metálicos na região tratada?',
+      '8. Possui fotossensibilidade ou epilepsia desencadeada por luz?',
+      '9. Utiliza medicamentos que aumentam a sensibilidade à luz?',
+      '10. Possui alguma condição ocular que exige cuidados com exposição à luz?',
+      '11. Possui rosácea, dermatite, psoríase ou herpes ativa?',
+      '12. Realizou peeling, laser ou outro procedimento facial recentemente?',
+      '13. Está grávida ou existe possibilidade de gravidez?'
+    ]);
+  });
+
   it('should keep address fields disabled until a postal code is resolved', () => {
     const component = TestBed.createComponent(PatientIntakeFormComponent).componentInstance;
 
@@ -63,6 +90,20 @@ describe('PatientIntakeFormComponent', () => {
       smoking: false,
       alcohol: false,
       pregnantOrBreastfeeding: false,
+      cosmeticsOrBotanicalAllergy: 'nao',
+      skinSensitivity: 'nao',
+      sensitizedFacialSkinOrWounds: 'nao',
+      usesAcidsOrDermatologicTreatment: 'nao',
+      pacemakerOrImplantedDevice: 'nao',
+      epilepsySeizuresOrCardiacIssue: 'nao',
+      metalImplantsInTreatmentArea: 'nao',
+      photosensitivityOrLightTriggeredEpilepsy: 'nao',
+      usesPhotosensitizingMedication: 'nao',
+      ocularConditionRequiringLightPrecautions: 'nao',
+      activeDermatologicCondition: 'nao',
+      recentFacialProcedure: 'nao',
+      pregnantOrPossiblePregnancy: 'nao',
+      contraindicationDetails: '',
       consent: true,
       notes: ''
     };
@@ -76,7 +117,61 @@ describe('PatientIntakeFormComponent', () => {
     const emitSpy = jest.spyOn(component.formSubmit, 'emit');
     component.onSubmit();
 
-    expect(emitSpy).toHaveBeenCalledWith(formValue as PatientIntakePayload);
+    expect(emitSpy).toHaveBeenCalledWith({
+      ...formValue,
+      contraindications: {
+        cosmeticsOrBotanicalAllergy: false,
+        skinSensitivity: false,
+        sensitizedFacialSkinOrWounds: false,
+        usesAcidsOrDermatologicTreatment: false,
+        pacemakerOrImplantedDevice: false,
+        epilepsySeizuresOrCardiacIssue: false,
+        metalImplantsInTreatmentArea: false,
+        photosensitivityOrLightTriggeredEpilepsy: false,
+        usesPhotosensitizingMedication: false,
+        ocularConditionRequiringLightPrecautions: false,
+        activeDermatologicCondition: false,
+        recentFacialProcedure: false,
+        pregnantOrPossiblePregnancy: false,
+        details: ''
+      }
+    } as PatientIntakePayload);
+  });
+
+  it('should require details when a contraindication answer is yes', () => {
+    const component = TestBed.createComponent(PatientIntakeFormComponent).componentInstance;
+    patientService.getAddressByPostalCode.mockReturnValue(of({
+      postalCode: '01000000', street: 'Rua das Flores', neighborhood: 'Centro', city: 'Sao Paulo', state: 'SP'
+    }));
+    component.lookupPostalCode('01000-000');
+    component.form.setValue({
+      fullName: 'Maria Silva', birthDate: '1992-04-18', gender: 'Feminino', cpf: '123.456.789-00',
+      email: 'maria@empresa.com', phone: '(11) 99999-9999', addressStreet: 'Rua das Flores', addressNumber: '123',
+      addressComplement: '', addressNeighborhood: 'Centro', addressCity: 'Sao Paulo', addressState: 'SP',
+      addressZip: '01000-000', emergencyContactName: 'Ana Silva', emergencyContactPhone: '(11) 97777-6666',
+      mainComplaint: 'Sensibilidade', objectives: 'Avaliar tratamento', medicalConditions: '', allergies: '',
+      medications: '', previousSurgeries: '', aestheticProcedures: '', skinType: 'Mista', sunExposure: 'Moderada',
+      smoking: false, alcohol: false, pregnantOrBreastfeeding: false,
+      cosmeticsOrBotanicalAllergy: 'sim', skinSensitivity: 'nao', sensitizedFacialSkinOrWounds: 'nao',
+      usesAcidsOrDermatologicTreatment: 'nao', pacemakerOrImplantedDevice: 'nao',
+      epilepsySeizuresOrCardiacIssue: 'nao', metalImplantsInTreatmentArea: 'nao',
+      photosensitivityOrLightTriggeredEpilepsy: 'nao', usesPhotosensitizingMedication: 'nao',
+      ocularConditionRequiringLightPrecautions: 'nao', activeDermatologicCondition: 'nao',
+      recentFacialProcedure: 'nao', pregnantOrPossiblePregnancy: 'nao', contraindicationDetails: '',
+      consent: true, notes: ''
+    });
+    const emitSpy = jest.spyOn(component.formSubmit, 'emit');
+
+    component.onSubmit();
+    expect(emitSpy).not.toHaveBeenCalled();
+    expect(component.form.hasError('contraindicationDetailsRequired')).toBe(true);
+
+    component.form.controls.contraindicationDetails.setValue('Alergia a cosmético.');
+    component.onSubmit();
+
+    expect(emitSpy).toHaveBeenCalledWith(expect.objectContaining({
+      contraindications: expect.objectContaining({ cosmeticsOrBotanicalAllergy: true, details: 'Alergia a cosmético.' })
+    }));
   });
 
   it('should mark controls as touched when form is invalid', () => {
@@ -123,6 +218,20 @@ describe('PatientIntakeFormComponent', () => {
       smoking: true,
       alcohol: false,
       pregnantOrBreastfeeding: false,
+      cosmeticsOrBotanicalAllergy: 'nao',
+      skinSensitivity: 'nao',
+      sensitizedFacialSkinOrWounds: 'nao',
+      usesAcidsOrDermatologicTreatment: 'nao',
+      pacemakerOrImplantedDevice: 'nao',
+      epilepsySeizuresOrCardiacIssue: 'nao',
+      metalImplantsInTreatmentArea: 'nao',
+      photosensitivityOrLightTriggeredEpilepsy: 'nao',
+      usesPhotosensitizingMedication: 'nao',
+      ocularConditionRequiringLightPrecautions: 'nao',
+      activeDermatologicCondition: 'nao',
+      recentFacialProcedure: 'nao',
+      pregnantOrPossiblePregnancy: 'nao',
+      contraindicationDetails: '',
       consent: true,
       notes: ''
     });
@@ -157,6 +266,20 @@ describe('PatientIntakeFormComponent', () => {
       smoking: false,
       alcohol: false,
       pregnantOrBreastfeeding: false,
+      cosmeticsOrBotanicalAllergy: '',
+      skinSensitivity: '',
+      sensitizedFacialSkinOrWounds: '',
+      usesAcidsOrDermatologicTreatment: '',
+      pacemakerOrImplantedDevice: '',
+      epilepsySeizuresOrCardiacIssue: '',
+      metalImplantsInTreatmentArea: '',
+      photosensitivityOrLightTriggeredEpilepsy: '',
+      usesPhotosensitizingMedication: '',
+      ocularConditionRequiringLightPrecautions: '',
+      activeDermatologicCondition: '',
+      recentFacialProcedure: '',
+      pregnantOrPossiblePregnancy: '',
+      contraindicationDetails: '',
       consent: false,
       notes: ''
     });
