@@ -1,17 +1,21 @@
-name: Validate Native Production Block
+name: Validate Native Production Evidence Gate
 
 on:
   pull_request:
     paths:
       - .github/workflows/publish-native-production.yml
-      - .github/workflows-tests/native-production-block.test.cjs
+      - .github/workflows-tests/native-production-gate.test.cjs
+      - .github/scripts/verify-native-production-evidence.cjs
+      - .github/workflows-tests/verify-native-production-evidence.test.cjs
       - .github/workflows/validate-native-production-block.yml
   push:
     branches:
       - main
     paths:
       - .github/workflows/publish-native-production.yml
-      - .github/workflows-tests/native-production-block.test.cjs
+      - .github/workflows-tests/native-production-gate.test.cjs
+      - .github/scripts/verify-native-production-evidence.cjs
+      - .github/workflows-tests/verify-native-production-evidence.test.cjs
       - .github/workflows/validate-native-production-block.yml
 
 permissions:
@@ -24,5 +28,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify production is blocked until HML evidence exists
-        run: node --test .github/workflows-tests/native-production-block.test.cjs
+      - name: Validate the production HML evidence gate
+        run: node --test .github/workflows-tests/native-production-gate.test.cjs .github/workflows-tests/verify-native-production-evidence.test.cjs
