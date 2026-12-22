@@ -194,6 +194,33 @@
         </div>
       </div>
 
+      <div class="form-section contraindications-section">
+        <vc-heading [level]="3">FICHA COMPLEMENTAR – CONTRAINDICAÇÕES</vc-heading>
+        <vc-text [muted]="true">Responda a todas as perguntas para que o profissional possa avaliar os cuidados necessários.</vc-text>
+        <div class="form-grid contraindication-grid">
+          @for (question of contraindicationQuestions; track question.control) {
+            <vc-select
+              class="full"
+              [id]="'patient-contraindication-' + question.control"
+              [label]="question.label"
+              placeholder="Selecione"
+              [options]="yesNoOptions"
+              [formControlName]="question.control"
+              [error]="form.controls[question.control].touched && form.controls[question.control].invalid ? 'Selecione Sim ou Não.' : ''"
+            ></vc-select>
+          }
+          <vc-textarea
+            class="full"
+            id="patient-contraindication-details"
+            label="Se respondeu SIM, informe qual condição, alergia, medicamento ou tratamento"
+            [rows]="3"
+            placeholder="Descreva os detalhes informados pelo paciente."
+            formControlName="contraindicationDetails"
+            [error]="form.controls.contraindicationDetails.touched && form.hasError('contraindicationDetailsRequired') ? 'Informe os detalhes de pelo menos uma resposta positiva.' : ''"
+          ></vc-textarea>
+        </div>
+      </div>
+
       <div class="form-section">
         <vc-heading [level]="3">Habitos e condicoes</vc-heading>
         <div class="toggle-grid">

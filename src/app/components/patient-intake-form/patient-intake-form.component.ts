@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, signal, SimpleChanges } from '@angular/core';
 
-import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import {
   VcButtonComponent,
   VcCheckboxComponent,
@@ -15,8 +15,26 @@ import {
   VcToastService
 } from '@vyracare/design-system';
 import type { VcSelectOption } from '@vyracare/design-system';
-import { PatientIntakePayload } from '../../models/patient-intake.model';
+import { PatientContraindications, PatientIntakePayload } from '../../models/patient-intake.model';
 import { PatientService } from '../../services/patient.service';
+
+type ContraindicationAnswerKey = Exclude<keyof PatientContraindications, 'details'>;
+
+const CONTRAINDICATION_ANSWER_KEYS: readonly ContraindicationAnswerKey[] = [
+  'cosmeticsOrBotanicalAllergy',
+  'skinSensitivity',
+  'sensitizedFacialSkinOrWounds',
+  'usesAcidsOrDermatologicTreatment',
+  'pacemakerOrImplantedDevice',
+  'epilepsySeizuresOrCardiacIssue',
+  'metalImplantsInTreatmentArea',
+  'photosensitivityOrLightTriggeredEpilepsy',
+  'usesPhotosensitizingMedication',
+  'ocularConditionRequiringLightPrecautions',
+  'activeDermatologicCondition',
+  'recentFacialProcedure',
+  'pregnantOrPossiblePregnancy'
+];
 
 @Component({
   selector: 'vyracare-patient-intake-form',
@@ -76,6 +94,25 @@ export class PatientIntakeFormComponent implements OnChanges {
     value: level
   }));
   readonly stateOptions: VcSelectOption[] = this.states.map((state) => ({ label: state, value: state }));
+  readonly yesNoOptions: VcSelectOption[] = [
+    { label: 'Sim', value: 'sim' },
+    { label: 'Não', value: 'nao' }
+  ];
+  readonly contraindicationQuestions: ReadonlyArray<{ control: ContraindicationAnswerKey; label: string }> = [
+    { control: 'cosmeticsOrBotanicalAllergy', label: '1. Possui alergia a cosméticos ou produtos de origem vegetal?' },
+    { control: 'skinSensitivity', label: '2. Sua pele é sensível a algum produto ou estímulo?' },
+    { control: 'sensitizedFacialSkinOrWounds', label: '3. A pele do rosto está sensibilizada ou apresenta feridas?' },
+    { control: 'usesAcidsOrDermatologicTreatment', label: '4. Usa ácidos ou está fazendo tratamento dermatológico?' },
+    { control: 'pacemakerOrImplantedDevice', label: '5. Tem marca-passo ou outro dispositivo implantado?' },
+    { control: 'epilepsySeizuresOrCardiacIssue', label: '6. Tem epilepsia, convulsões ou algum problema cardíaco?' },
+    { control: 'metalImplantsInTreatmentArea', label: '7. Possui implantes metálicos na região que será tratada?' },
+    { control: 'photosensitivityOrLightTriggeredEpilepsy', label: '8. Tem fotossensibilidade ou epilepsia desencadeada por luz?' },
+    { control: 'usesPhotosensitizingMedication', label: '9. Usa algum medicamento que causa fotossensibilidade?' },
+    { control: 'ocularConditionRequiringLightPrecautions', label: '10. Possui condição ocular que exige cuidados com luz?' },
+    { control: 'activeDermatologicCondition', label: '11. Tem rosácea, dermatite, psoríase ou herpes ativa?' },
+    { control: 'recentFacialProcedure', label: '12. Fez algum procedimento facial recentemente?' },
+    { control: 'pregnantOrPossiblePregnancy', label: '13. Está grávida ou pode estar grávida?' }
+  ];
 
   readonly form: FormGroup<{
     fullName: FormControl<string>;
@@ -105,6 +142,20 @@ export class PatientIntakeFormComponent implements OnChanges {
     smoking: FormControl<boolean>;
     alcohol: FormControl<boolean>;
     pregnantOrBreastfeeding: FormControl<boolean>;
+    cosmeticsOrBotanicalAllergy: FormControl<string>;
+    skinSensitivity: FormControl<string>;
+    sensitizedFacialSkinOrWounds: FormControl<string>;
+    usesAcidsOrDermatologicTreatment: FormControl<string>;
+    pacemakerOrImplantedDevice: FormControl<string>;
+    epilepsySeizuresOrCardiacIssue: FormControl<string>;
+    metalImplantsInTreatmentArea: FormControl<string>;
+    photosensitivityOrLightTriggeredEpilepsy: FormControl<string>;
+    usesPhotosensitizingMedication: FormControl<string>;
+    ocularConditionRequiringLightPrecautions: FormControl<string>;
+    activeDermatologicCondition: FormControl<string>;
+    recentFacialProcedure: FormControl<string>;
+    pregnantOrPossiblePregnancy: FormControl<string>;
+    contraindicationDetails: FormControl<string>;
     consent: FormControl<boolean>;
     notes: FormControl<string>;
   }>;
@@ -174,18 +225,37 @@ export class PatientIntakeFormComponent implements OnChanges {
       smoking: this.fb.control(false),
       alcohol: this.fb.control(false),
       pregnantOrBreastfeeding: this.fb.control(false),
+      cosmeticsOrBotanicalAllergy: this.fb.control('', Validators.required),
+      skinSensitivity: this.fb.control('', Validators.required),
+      sensitizedFacialSkinOrWounds: this.fb.control('', Validators.required),
+      usesAcidsOrDermatologicTreatment: this.fb.control('', Validators.required),
+      pacemakerOrImplantedDevice: this.fb.control('', Validators.required),
+      epilepsySeizuresOrCardiacIssue: this.fb.control('', Validators.required),
+      metalImplantsInTreatmentArea: this.fb.control('', Validators.required),
+      photosensitivityOrLightTriggeredEpilepsy: this.fb.control('', Validators.required),
+      usesPhotosensitizingMedication: this.fb.control('', Validators.required),
+      ocularConditionRequiringLightPrecautions: this.fb.control('', Validators.required),
+      activeDermatologicCondition: this.fb.control('', Validators.required),
+      recentFacialProcedure: this.fb.control('', Validators.required),
+      pregnantOrPossiblePregnancy: this.fb.control('', Validators.required),
+      contraindicationDetails: this.fb.control(''),
       consent: this.fb.control(false, {
         validators: [Validators.requiredTrue]
       }),
       notes: this.fb.control('')
-    });
+    }, { validators: [this.contraindicationDetailsValidator] });
     this.setAddressFieldsEnabled(false);
   }
 
   /** Reaplica os dados iniciais e as permissoes do formulario quando os inputs externos mudam. */
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['initialValue'] && this.initialValue) {
-      this.form.patchValue(this.initialValue);
+      const { contraindications, ...patientFields } = this.initialValue;
+      const answerValues = this.toContraindicationFormValues(contraindications);
+      if (!contraindications && this.initialValue.pregnantOrBreastfeeding) {
+        answerValues.pregnantOrPossiblePregnancy = 'sim';
+      }
+      this.form.patchValue({ ...patientFields, ...answerValues });
       this.resolvedPostalCode = this.normalizePostalCode(this.initialValue.addressZip);
       this.addressFieldsEnabled.set(this.hasInitialAddress(this.initialValue));
     }
@@ -206,7 +276,11 @@ export class PatientIntakeFormComponent implements OnChanges {
       return;
     }
 
-    this.formSubmit.emit(this.form.getRawValue());
+    const values = this.form.getRawValue();
+    this.formSubmit.emit({
+      ...values,
+      contraindications: this.toPatientContraindications(values)
+    });
   }
 
   /** Consulta um CEP completo e libera o preenchimento manual quando o servico nao responder. */
@@ -258,7 +332,12 @@ export class PatientIntakeFormComponent implements OnChanges {
   /** Restaura a ficha original em edicao ou os valores padrao de um novo cadastro. */
   resetForm(): void {
     if (this.initialValue) {
-      this.form.reset(this.initialValue);
+      const { contraindications, ...patientFields } = this.initialValue;
+      const answerValues = this.toContraindicationFormValues(contraindications);
+      if (!contraindications && this.initialValue.pregnantOrBreastfeeding) {
+        answerValues.pregnantOrPossiblePregnancy = 'sim';
+      }
+      this.form.reset({ ...patientFields, ...answerValues });
       this.resolvedPostalCode = this.normalizePostalCode(this.initialValue.addressZip);
       this.addressFieldsEnabled.set(this.hasInitialAddress(this.initialValue));
       this.applyFormAccessState();
@@ -292,6 +371,20 @@ export class PatientIntakeFormComponent implements OnChanges {
       smoking: false,
       alcohol: false,
       pregnantOrBreastfeeding: false,
+      cosmeticsOrBotanicalAllergy: '',
+      skinSensitivity: '',
+      sensitizedFacialSkinOrWounds: '',
+      usesAcidsOrDermatologicTreatment: '',
+      pacemakerOrImplantedDevice: '',
+      epilepsySeizuresOrCardiacIssue: '',
+      metalImplantsInTreatmentArea: '',
+      photosensitivityOrLightTriggeredEpilepsy: '',
+      usesPhotosensitizingMedication: '',
+      ocularConditionRequiringLightPrecautions: '',
+      activeDermatologicCondition: '',
+      recentFacialProcedure: '',
+      pregnantOrPossiblePregnancy: '',
+      contraindicationDetails: '',
       consent: false,
       notes: ''
     });
@@ -353,5 +446,57 @@ export class PatientIntakeFormComponent implements OnChanges {
   private hasInitialAddress(value: PatientIntakePayload): boolean {
     return this.normalizePostalCode(value.addressZip).length === 8
       && Boolean(value.addressStreet && value.addressNeighborhood && value.addressCity && value.addressState);
+  }
+
+  private readonly contraindicationDetailsValidator: ValidatorFn = (control) => {
+    const hasPositiveAnswer = CONTRAINDICATION_ANSWER_KEYS.some(key => control.get(key)?.value === 'sim');
+    const details = String(control.get('contraindicationDetails')?.value ?? '').trim();
+    return hasPositiveAnswer && !details ? { contraindicationDetailsRequired: true } : null;
+  };
+
+  private toContraindicationFormValues(value?: PatientContraindications): Record<ContraindicationAnswerKey, string> & { contraindicationDetails: string } {
+    return {
+      cosmeticsOrBotanicalAllergy: this.toAnswerValue(value?.cosmeticsOrBotanicalAllergy),
+      skinSensitivity: this.toAnswerValue(value?.skinSensitivity),
+      sensitizedFacialSkinOrWounds: this.toAnswerValue(value?.sensitizedFacialSkinOrWounds),
+      usesAcidsOrDermatologicTreatment: this.toAnswerValue(value?.usesAcidsOrDermatologicTreatment),
+      pacemakerOrImplantedDevice: this.toAnswerValue(value?.pacemakerOrImplantedDevice),
+      epilepsySeizuresOrCardiacIssue: this.toAnswerValue(value?.epilepsySeizuresOrCardiacIssue),
+      metalImplantsInTreatmentArea: this.toAnswerValue(value?.metalImplantsInTreatmentArea),
+      photosensitivityOrLightTriggeredEpilepsy: this.toAnswerValue(value?.photosensitivityOrLightTriggeredEpilepsy),
+      usesPhotosensitizingMedication: this.toAnswerValue(value?.usesPhotosensitizingMedication),
+      ocularConditionRequiringLightPrecautions: this.toAnswerValue(value?.ocularConditionRequiringLightPrecautions),
+      activeDermatologicCondition: this.toAnswerValue(value?.activeDermatologicCondition),
+      recentFacialProcedure: this.toAnswerValue(value?.recentFacialProcedure),
+      pregnantOrPossiblePregnancy: this.toAnswerValue(value?.pregnantOrPossiblePregnancy),
+      contraindicationDetails: value?.details ?? ''
+    };
+  }
+
+  private toAnswerValue(value: boolean | null | undefined): string {
+    return value === true ? 'sim' : value === false ? 'nao' : '';
+  }
+
+  private toPatientContraindications(values: ReturnType<typeof this.form.getRawValue>): PatientContraindications {
+    return {
+      cosmeticsOrBotanicalAllergy: this.toAnswerBoolean(values.cosmeticsOrBotanicalAllergy),
+      skinSensitivity: this.toAnswerBoolean(values.skinSensitivity),
+      sensitizedFacialSkinOrWounds: this.toAnswerBoolean(values.sensitizedFacialSkinOrWounds),
+      usesAcidsOrDermatologicTreatment: this.toAnswerBoolean(values.usesAcidsOrDermatologicTreatment),
+      pacemakerOrImplantedDevice: this.toAnswerBoolean(values.pacemakerOrImplantedDevice),
+      epilepsySeizuresOrCardiacIssue: this.toAnswerBoolean(values.epilepsySeizuresOrCardiacIssue),
+      metalImplantsInTreatmentArea: this.toAnswerBoolean(values.metalImplantsInTreatmentArea),
+      photosensitivityOrLightTriggeredEpilepsy: this.toAnswerBoolean(values.photosensitivityOrLightTriggeredEpilepsy),
+      usesPhotosensitizingMedication: this.toAnswerBoolean(values.usesPhotosensitizingMedication),
+      ocularConditionRequiringLightPrecautions: this.toAnswerBoolean(values.ocularConditionRequiringLightPrecautions),
+      activeDermatologicCondition: this.toAnswerBoolean(values.activeDermatologicCondition),
+      recentFacialProcedure: this.toAnswerBoolean(values.recentFacialProcedure),
+      pregnantOrPossiblePregnancy: this.toAnswerBoolean(values.pregnantOrPossiblePregnancy),
+      details: values.contraindicationDetails.trim()
+    };
+  }
+
+  private toAnswerBoolean(value: string): boolean | null {
+    return value === 'sim' ? true : value === 'nao' ? false : null;
   }
 }

@@ -26,8 +26,27 @@ export interface PatientIntakePayload {
   smoking: boolean;
   alcohol: boolean;
   pregnantOrBreastfeeding: boolean;
+  contraindications?: PatientContraindications;
   consent: boolean;
   notes?: string;
+}
+
+/** Respostas complementares de triagem para contraindicações do tratamento. */
+export interface PatientContraindications {
+  cosmeticsOrBotanicalAllergy: boolean | null;
+  skinSensitivity: boolean | null;
+  sensitizedFacialSkinOrWounds: boolean | null;
+  usesAcidsOrDermatologicTreatment: boolean | null;
+  pacemakerOrImplantedDevice: boolean | null;
+  epilepsySeizuresOrCardiacIssue: boolean | null;
+  metalImplantsInTreatmentArea: boolean | null;
+  photosensitivityOrLightTriggeredEpilepsy: boolean | null;
+  usesPhotosensitizingMedication: boolean | null;
+  ocularConditionRequiringLightPrecautions: boolean | null;
+  activeDermatologicCondition: boolean | null;
+  recentFacialProcedure: boolean | null;
+  pregnantOrPossiblePregnancy: boolean | null;
+  details: string;
 }
 
 export interface PostalCodeAddress {
