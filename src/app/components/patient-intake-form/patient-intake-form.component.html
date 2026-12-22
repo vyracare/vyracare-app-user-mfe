@@ -194,39 +194,6 @@
         </div>
       </div>
 
-      <div class="form-section contraindications-section">
-        <vc-heading [level]="3">FICHA COMPLEMENTAR – CONTRAINDICAÇÕES</vc-heading>
-        <vc-text [muted]="true">Responda a todas as perguntas para que o profissional possa avaliar os cuidados necessários.</vc-text>
-        <div class="form-grid contraindication-grid">
-          @for (section of contraindicationSections; track section.title) {
-            <section class="full contraindication-group">
-              <vc-heading [level]="4">{{ section.title }}</vc-heading>
-              <div class="contraindication-questions">
-                @for (question of section.questions; track question.control) {
-                  <vc-select
-                    [id]="'patient-contraindication-' + question.control"
-                    [label]="question.label"
-                    placeholder="Selecione"
-                    [options]="yesNoOptions"
-                    [formControlName]="question.control"
-                    [error]="form.controls[question.control].touched && form.controls[question.control].invalid ? 'Selecione Sim ou Não.' : ''"
-                  ></vc-select>
-                }
-              </div>
-            </section>
-          }
-          <vc-textarea
-            class="full"
-            id="patient-contraindication-details"
-            label="Se respondeu SIM, informe qual condição, alergia, medicamento ou tratamento:"
-            [rows]="3"
-            placeholder="Descreva os detalhes informados pelo paciente."
-            formControlName="contraindicationDetails"
-            [error]="form.controls.contraindicationDetails.touched && form.hasError('contraindicationDetailsRequired') ? 'Informe os detalhes de pelo menos uma resposta positiva.' : ''"
-          ></vc-textarea>
-        </div>
-      </div>
-
       <div class="form-section">
         <vc-heading [level]="3">Habitos e condicoes</vc-heading>
         <div class="toggle-grid">
@@ -234,6 +201,42 @@
           <vc-checkbox label="Consumo de alcool" description="Paciente consome alcool com frequencia?" formControlName="alcohol"></vc-checkbox>
           <vc-checkbox label="Gestacao ou lactacao" description="Paciente esta gestante ou amamentando?" formControlName="pregnantOrBreastfeeding"></vc-checkbox>
         </div>
+      </div>
+
+      <div class="form-section contraindications-section" formGroupName="contraindications">
+        <vc-heading [level]="3">Ficha complementar – contraindicacoes</vc-heading>
+        @for (group of contraindicationGroups; track group.title) {
+          <fieldset class="contraindication-group">
+            <legend>{{ group.title }}</legend>
+            <div class="form-grid">
+              @for (question of group.questions; track question.field) {
+                <vc-select
+                  [id]="'patient-contraindication-' + question.field"
+                  [label]="question.label"
+                  placeholder="Selecione"
+                  [formControlName]="question.field"
+                  [options]="yesNoOptions"
+                  [required]="true"
+                  [error]="contraindicationAnswerError(question.field)"
+                ></vc-select>
+              }
+            </div>
+          </fieldset>
+        }
+        @if (hasContraindication()) {
+          <div class="form-grid contraindication-details">
+            <vc-textarea
+              class="full"
+              id="patient-contraindication-details"
+              label="Se respondeu SIM, informe qual condicao, alergia, medicamento ou tratamento"
+              [rows]="3"
+              placeholder="Descreva os detalhes importantes para a avaliacao profissional."
+              formControlName="details"
+              [required]="true"
+              [error]="contraindicationDetailsError()"
+            ></vc-textarea>
+          </div>
+        }
       </div>
 
       <div class="form-section">
