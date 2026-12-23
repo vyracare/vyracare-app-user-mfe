@@ -1,0 +1,60 @@
+﻿name: Native Federation rollback Dev
+
+on:
+  workflow_dispatch:
+    inputs:
+      release-run-id:
+        description: Successful main Dev publisher run that contains the rollback artifact
+        required: true
+        type: string
+      release-commit:
+        description: Exact 40-character commit SHA from that publisher run
+        required: true
+        type: string
+      confirmation:
+        description: Type ROLLBACK DEV to confirm the pointer change
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+  id-token: write
+
+concurrency:
+  group: native-dev-user
+  cancel-in-progress: false
+
+jobs:
+  validate-target:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate retained historical Dev artifact
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          RELEASE_RUN_ID: ${{ inputs.release-run-id }}
+          RELEASE_COMMIT: ${{ inputs.release-commit }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: node scripts/native-rollback-target.mjs
+
+  rollback:
+    needs: validate-target
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'ROLLBACK DEV'
+    uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-promote.yml@5e19c0bd18aa11962b035a6d1c3fedd9dd89d8b0
+    with:
+      bucket: vyracare-nf-dev-pilot-cc2e6c6c2493
+      role-arn: arn:aws:iam::510253726006:role/vyracare-nf-release-promote-cc2e6c6c2493
+      distribution-id: E3UDY1MFA33KSS
+      expected: current
+      artifact-run-id: ${{ inputs.release-run-id }}
+      artifact-commit: ${{ inputs.release-commit }}
