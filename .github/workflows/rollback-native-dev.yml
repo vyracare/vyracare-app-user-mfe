@@ -1,6 +1,12 @@
 ﻿name: Native Federation rollback Dev
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/rollback-native-dev.yml
+      - scripts/native-rollback-target.mjs
+      - scripts/native-rollback-target.test.mjs
   workflow_dispatch:
     inputs:
       release-run-id:
@@ -19,15 +25,30 @@ on:
 permissions:
   actions: read
   contents: read
-  id-token: write
 
 concurrency:
-  group: native-dev-user
+  group: ${{ github.event_name == 'workflow_dispatch' && 'native-dev-user' || format('rollback-pr-user-{0}', github.event.pull_request.number) }}
   cancel-in-progress: false
 
 jobs:
+  offline-validation:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: 26.15.1
+      - name: Check rollback preflight syntax and behavior
+        run: node --check scripts/native-rollback-target.mjs && node --test scripts/native-rollback-target.test.mjs
+
   validate-target:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -49,7 +70,11 @@ jobs:
 
   rollback:
     needs: validate-target
-    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'ROLLBACK DEV'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirmation == 'ROLLBACK DEV'
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
     uses: vyracare/vyracare-infra-pipes-angular/.github/workflows/pilot-release-promote.yml@5e19c0bd18aa11962b035a6d1c3fedd9dd89d8b0
     with:
       bucket: vyracare-nf-dev-pilot-cc2e6c6c2493
